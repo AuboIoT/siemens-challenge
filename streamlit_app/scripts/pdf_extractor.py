@@ -8,6 +8,7 @@ import json
 
 import opendataloader_pdf
 from scripts.llm_client import call_llm
+from utils.pdf_json_filter import filter_extracted_pdf_json
 
 # -------------------------------------------------
 # Logger configuration (stdout → Docker logs)
@@ -96,13 +97,25 @@ def process_pdf(pdf_file):
                     "JSON carregado | chaves=%s",
                     list(data.keys()) if isinstance(data, dict) else "lista"
                 )
+                
+                # -------------------------------------------------
+                # Filter extracted JSON before sending to the LLM
+                # -------------------------------------------------
+                filtered_data = filter_extracted_pdf_json(data)
 
-                # Log a safe preview (avoid huge logs)
-                preview = json.dumps(data, ensure_ascii=False)
-                logger.info("Preview do conteúdo extraído:\n%s", preview)
-                logger.info("Enviando conteúdo extraído para o LLM")
+                logger.info(
+                    "JSON filtrado | tamanho original=%d | tamanho filtrado=%d",
+                    len(json.dumps(data, ensure_ascii=False)),
+                    len(json.dumps(filtered_data, ensure_ascii=False)),
+                    )
 
-                llm_response = call_llm(data)
+                # Preview filtered content
+                preview = json.dumps(filtered_data, ensure_ascii=False)
+                logger.info("Preview do conteúdo filtrado:\n%s", preview)
+
+                logger.info("Enviando conteúdo filtrado para o LLM")
+
+                llm_response = call_llm(filtered_data)
 
                 if llm_response:
                     logger.info("Resposta bruta do LLM:\n%s", llm_response)
