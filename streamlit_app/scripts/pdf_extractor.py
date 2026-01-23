@@ -7,6 +7,7 @@ from pathlib import Path
 import json
 
 import opendataloader_pdf
+from scripts.llm_client import call_llm
 
 # -------------------------------------------------
 # Logger configuration (stdout → Docker logs)
@@ -99,6 +100,15 @@ def process_pdf(pdf_file):
                 # Log a safe preview (avoid huge logs)
                 preview = json.dumps(data, ensure_ascii=False)
                 logger.info("Preview do conteúdo extraído:\n%s", preview)
+                logger.info("Enviando conteúdo extraído para o LLM")
+
+                llm_response = call_llm(data)
+
+                if llm_response:
+                    logger.info("Resposta bruta do LLM:\n%s", llm_response)
+                else:
+                    logger.warning("Nenhuma resposta retornada pelo LLM")
+
 
             except Exception:
                 logger.exception(
@@ -106,3 +116,5 @@ def process_pdf(pdf_file):
                 )
 
     logger.info("Processamento do PDF finalizado")
+
+
