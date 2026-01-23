@@ -1,0 +1,12 @@
+services:
+  simulator-ui:
+    build: ./streamlit_app
+    container_name: siemens_ui
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./streamlit_app:/app
+    environment:
+      STREAMLIT_SERVER_HEADLESS: "true"
+      API_URL: "https://api.mistral.ai/v1/chat/completions"
+      API_KEY: ${API_KEY}
