@@ -1,15 +1,21 @@
 # scripts/pdf_extractor.py
 
 import logging
+import tempfile
+import os
+from pathlib import Path
+import json
+
+import opendataloader_pdf
 
 # -------------------------------------------------
-# Logger configuration
+# Logger configuration (stdout → Docker logs)
 # -------------------------------------------------
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 if not logger.handlers:
-    handler = logging.StreamHandler()  # stdout → docker logs
+    handler = logging.StreamHandler()
     formatter = logging.Formatter(
         "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
     )
@@ -33,13 +39,70 @@ def process_pdf(pdf_file):
         "Arquivo recebido | nome=%s | tamanho=%d bytes | tipo=%s",
         pdf_file.name,
         pdf_file.size,
-        pdf_file.type
+        pdf_file.type,
     )
 
-    # Placeholder for future steps
-    # - salvar PDF
-    # - extrair texto/tabelas
-    # - chamar LLM
-    # - gerar JSON
+    # -------------------------------------------------
+    # Save uploaded PDF to a temp file
+    # -------------------------------------------------
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_dir = Path(tmp_dir)
 
-    logger.info("PDF processed")
+        pdf_path = tmp_dir / pdf_file.name
+        output_dir = tmp_dir / "output"
+
+        with open(pdf_path, "wb") as f:
+            f.write(pdf_file.read())
+
+        logger.info("PDF salvo temporariamente em %s", pdf_path)
+
+        # -------------------------------------------------
+        # OpenDataLoader PDF → Markdown + JSON
+        # -------------------------------------------------
+        try:
+            logger.info("Iniciando extração com OpenDataLoader PDF")
+
+            opendataloader_pdf.convert(
+                input_path=str(pdf_path),
+                output_dir=str(output_dir),
+                format="markdown,json",
+            )
+
+            logger.info("Extração concluída com sucesso")
+            logger.info("Arquivos gerados em %s", output_dir)
+
+        except Exception:
+            logger.exception("Erro durante a conversão do PDF")
+            return
+
+        # -------------------------------------------------
+        # Log extracted JSON content (for container logs)
+        # -------------------------------------------------
+        json_files = list(output_dir.glob("*.json"))
+
+        if not json_files:
+            logger.warning("Nenhum arquivo JSON foi gerado")
+            return
+
+        for json_file in json_files:
+            logger.info("Processando arquivo JSON extraído: %s", json_file.name)
+
+            try:
+                with open(json_file, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+
+                logger.info(
+                    "JSON carregado | chaves=%s",
+                    list(data.keys()) if isinstance(data, dict) else "lista"
+                )
+
+                # Log a safe preview (avoid huge logs)
+                preview = json.dumps(data, ensure_ascii=False)
+                logger.info("Preview do conteúdo extraído:\n%s", preview)
+
+            except Exception:
+                logger.exception(
+                    "Erro ao ler o JSON extraído (%s)", json_file.name
+                )
+
+    logger.info("Processamento do PDF finalizado")
