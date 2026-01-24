@@ -16,6 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 PROMPTS_DIR = BASE_DIR / "prompts"
 ELECTRICAL_PROMPT_PATH = PROMPTS_DIR / "electrical_requirements_pt.txt"
+MECHANICAL_PROMPT_PATH = PROMPTS_DIR / "mechanical_requirements_pt.txt"
 
 # -------------------------------------------------
 # Logger configuration (stdout → Docker logs)
@@ -119,22 +120,23 @@ def process_pdf(pdf_file):
                 # Preview filtered content
                 preview = json.dumps(filtered_data, ensure_ascii=False)
                 logger.info("Preview do conteúdo filtrado:\n%s", preview)
-
+                
+                logger.info("=========EXTRAÇÃO DE REQUISITOS ELÉTRICOS=============")
                 logger.info("Carregando prompt de requisitos elétricos: %s", ELECTRICAL_PROMPT_PATH)
 
                 electrical_prompt_file = load_prompt(ELECTRICAL_PROMPT_PATH)
                 
                 logger.info("Chamando a LLM com o prompt para extrair os requisitos eletricos")
                 
-                raw_llm_response = call_llm_extract(filtered_data, electrical_prompt_file)
+                raw_llm_response_electrical = call_llm_extract(filtered_data, electrical_prompt_file)
 
                 # Defensive JSON normalization (LLM output hardening)
                 electrical_requirements = None
 
-                if raw_llm_response:
+                if raw_llm_response_electrical:
                     try:
-                        if isinstance(raw_llm_response, str):
-                            cleaned = raw_llm_response.strip()
+                        if isinstance(raw_llm_response_electrical, str):
+                            cleaned = raw_llm_response_electrical.strip()
 
                             # Remove ```json or ``` wrappers if present
                             cleaned = re.sub(
@@ -146,8 +148,8 @@ def process_pdf(pdf_file):
 
                             electrical_requirements = json.loads(cleaned)
 
-                        elif (isinstance(raw_llm_response, dict) and "raw_output" in raw_llm_response):
-                            cleaned = raw_llm_response["raw_output"].strip()
+                        elif (isinstance(raw_llm_response_electrical, dict) and "raw_output" in raw_llm_response_electrical):
+                            cleaned = raw_llm_response_electrical["raw_output"].strip()
 
                             cleaned = re.sub(
                                 r"^```(?:json)?|```$",
@@ -174,6 +176,64 @@ def process_pdf(pdf_file):
                     )
                 else:
                     logger.warning("Falha ao extrair requisitos elétricos")
+
+                
+                logger.info("=========EXTRAÇÃO DE REQUISITOS MECÂNICOS=============")
+                logger.info("Carregando prompt de requisitos mecânicos: %s", MECHANICAL_PROMPT_PATH)
+
+                mechanical_prompt_file = load_prompt(MECHANICAL_PROMPT_PATH)
+
+                logger.info("Chamando a LLM com o prompt para extrair os requisitos mecânicos")
+
+                raw_llm_response_mechanical = call_llm_extract(filtered_data, mechanical_prompt_file)
+
+                # Defensive JSON normalization (LLM output hardening)
+                mechanical_requirements = None
+
+                if raw_llm_response_mechanical:
+                    try:
+                        if isinstance(raw_llm_response_mechanical, str):
+                            cleaned = raw_llm_response_mechanical.strip()
+
+                            # Remove ```json or ``` wrappers if present
+                            cleaned = re.sub(
+                                r"^```(?:json)?|```$",
+                                "",
+                                cleaned,
+                                flags=re.IGNORECASE | re.MULTILINE,
+                            ).strip()
+
+                            mechanical_requirements = json.loads(cleaned)
+
+                        elif (isinstance(raw_llm_response_mechanical, dict) and "raw_output" in raw_llm_response_mechanical):
+                            cleaned = raw_llm_response_mechanical["raw_output"].strip()
+
+                            cleaned = re.sub(
+                                r"^```(?:json)?|```$",
+                                "",
+                                cleaned,
+                                flags=re.IGNORECASE | re.MULTILINE,
+                            ).strip()
+
+                            mechanical_requirements = json.loads(cleaned)
+
+                        else:
+                            raise ValueError("Formato inesperado da resposta da LLM")
+
+                    except Exception:
+                        logger.exception(
+                            "Falha ao normalizar o JSON retornado pela LLM"
+                        )
+
+
+                if mechanical_requirements:
+                    logger.info(
+                        "Requisitos mecânicos extraídos com sucesso:\n%s",
+                        json.dumps(mechanical_requirements, ensure_ascii=False, indent=2)
+                    )
+                else:
+                    logger.warning("Falha ao extrair requisitos mecânicos")
+
 
 
             except Exception:
