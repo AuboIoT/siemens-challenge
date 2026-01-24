@@ -10,6 +10,7 @@ import opendataloader_pdf
 from scripts.extractors.call_llm_extract import call_llm_extract
 from scripts.utils.pdf_json_filter import filter_extracted_pdf_json
 from scripts.utils.prompt_loader import load_prompt
+from scripts.utils.calculate_missing_information import calculate_missing_information
 
 # Base directory: scripts/
 BASE_DIR = Path(__file__).resolve().parent
@@ -344,12 +345,16 @@ def process_pdf(pdf_file):
 
                 if application_requirements:
                     logger.info(
-                        "Requisitos operacionais extraídos com sucesso:\n%s",
+                        "Requisitos da aplicação extraídos com sucesso:\n%s",
                         json.dumps(application_requirements, ensure_ascii=False, indent=2)
                     )
                 else:
                     logger.warning("Falha ao extrair requisitos da aplicação")
 
+                # Call function to calculate the missing information
+                missing_information = calculate_missing_information(electrical_requirements, mechanical_requirements, operational_requirements, application_requirements)
+
+                logger.info("Missing information: %s", missing_information)
                 
 
 
