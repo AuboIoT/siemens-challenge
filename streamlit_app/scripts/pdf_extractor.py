@@ -17,6 +17,7 @@ BASE_DIR = Path(__file__).resolve().parent
 PROMPTS_DIR = BASE_DIR / "prompts"
 ELECTRICAL_PROMPT_PATH = PROMPTS_DIR / "electrical_requirements_pt.txt"
 MECHANICAL_PROMPT_PATH = PROMPTS_DIR / "mechanical_requirements_pt.txt"
+OPERATIONAL_PROMPT_PATH = PROMPTS_DIR / "operational_requirements_pt.txt"
 
 # -------------------------------------------------
 # Logger configuration (stdout → Docker logs)
@@ -233,6 +234,63 @@ def process_pdf(pdf_file):
                     )
                 else:
                     logger.warning("Falha ao extrair requisitos mecânicos")
+
+                
+                logger.info("=========EXTRAÇÃO DE REQUISITOS OPERACIONAIS=============")
+                logger.info("Carregando prompt de requisitos operacionais: %s", OPERATIONAL_PROMPT_PATH)
+
+                operational_prompt_file = load_prompt(OPERATIONAL_PROMPT_PATH)
+
+                logger.info("Chamando a LLM com o prompt para extrair os requisitos operacionais")
+
+                raw_llm_response_operational = call_llm_extract(filtered_data, operational_prompt_file)
+
+                # Defensive JSON normalization (LLM output hardening)
+                operational_requirements = None
+
+                if raw_llm_response_operational:
+                    try:
+                        if isinstance(raw_llm_response_operational, str):
+                            cleaned = raw_llm_response_operational.strip()
+
+                            # Remove ```json or ``` wrappers if present
+                            cleaned = re.sub(
+                                r"^```(?:json)?|```$",
+                                "",
+                                cleaned,
+                                flags=re.IGNORECASE | re.MULTILINE,
+                            ).strip()
+
+                            operational_requirements = json.loads(cleaned)
+
+                        elif (isinstance(raw_llm_response_operational, dict) and "raw_output" in raw_llm_response_operational):
+                            cleaned = raw_llm_response_operational["raw_output"].strip()
+
+                            cleaned = re.sub(
+                                r"^```(?:json)?|```$",
+                                "",
+                                cleaned,
+                                flags=re.IGNORECASE | re.MULTILINE,
+                            ).strip()
+
+                            operational_requirements = json.loads(cleaned)
+
+                        else:
+                            raise ValueError("Formato inesperado da resposta da LLM")
+
+                    except Exception:
+                        logger.exception(
+                            "Falha ao normalizar o JSON retornado pela LLM"
+                        )
+
+
+                if operational_requirements:
+                    logger.info(
+                        "Requisitos operacionais extraídos com sucesso:\n%s",
+                        json.dumps(operational_requirements, ensure_ascii=False, indent=2)
+                    )
+                else:
+                    logger.warning("Falha ao extrair requisitos operacionais")
 
 
 
