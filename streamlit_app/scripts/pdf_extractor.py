@@ -44,6 +44,9 @@ def process_pdf(pdf_file):
     pdf_file: Streamlit UploadedFile object
     """
     logger.info("Iniciando processamento do PDF")
+    
+    # Variable to store the aggregate requirements and missing information as JSON.
+    aggregate_requirements = None
 
     if pdf_file is None:
         logger.warning("Nenhum arquivo PDF recebido")
@@ -375,5 +378,7 @@ def process_pdf(pdf_file):
                 )
 
     logger.info("Processamento do PDF finalizado")
+
+    return aggregate_requirements
 
 
