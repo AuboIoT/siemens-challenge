@@ -25,12 +25,19 @@ st.markdown(
 if "extracted_data" not in st.session_state:
     st.session_state.extracted_data = None
 
+if "catalog_json" not in st.session_state:
+    st.session_state.catalog_json = None
+
 # -------------------------------------------------
-# Upload section
+# Section 1 – PDF Extraction
 # -------------------------------------------------
+st.divider()
+st.subheader("📄 Extração de Requisitos de Motores Elétricos")
+
 uploaded_file = st.file_uploader(
     "Upload do PDF de especificação",
-    type=["pdf"]
+    type=["pdf"],
+    key="pdf_uploader"
 )
 
 if st.button("Extrair dados do PDF"):
@@ -58,10 +65,36 @@ if st.session_state.extracted_data:
     )
 
 # -------------------------------------------------
-# JSON visualization
+# JSON visualization (PDF extraction)
 # -------------------------------------------------
 if st.session_state.extracted_data:
-    st.divider()
     st.subheader("📦 Visualização do JSON extraído")
     st.json(st.session_state.extracted_data)
+
+# -------------------------------------------------
+# Section 2 – Motor Catalog (JSON)
+# -------------------------------------------------
+st.divider()
+st.subheader("📚 Catálogo de Motores Eléctricos")
+
+catalog_file = st.file_uploader(
+    "Upload do catálogo de motores (.json)",
+    type=["json"],
+    key="catalog_uploader"
+)
+
+if catalog_file is not None:
+    try:
+        catalog_data = json.load(catalog_file)
+        st.session_state.catalog_json = catalog_data
+        st.success("Catálogo carregado com sucesso")
+    except json.JSONDecodeError:
+        st.error("Arquivo JSON inválido. Verifique o conteúdo.")
+
+# -------------------------------------------------
+# JSON visualization (Catalog)
+# -------------------------------------------------
+if st.session_state.catalog_json:
+    st.subheader("🔍 Visualização do Catálogo de Motores")
+    st.json(st.session_state.catalog_json)
 
