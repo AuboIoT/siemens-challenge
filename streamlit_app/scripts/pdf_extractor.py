@@ -11,6 +11,7 @@ from scripts.extractors.call_llm_extract import call_llm_extract
 from scripts.utils.pdf_json_filter import filter_extracted_pdf_json
 from scripts.utils.prompt_loader import load_prompt
 from scripts.utils.calculate_missing_information import calculate_missing_information
+from scripts.utils.aggregate_extraction import aggregate_extraction
 
 # Base directory: scripts/
 BASE_DIR = Path(__file__).resolve().parent
@@ -354,7 +355,17 @@ def process_pdf(pdf_file):
                 # Call function to calculate the missing information
                 missing_information = calculate_missing_information(electrical_requirements, mechanical_requirements, operational_requirements, application_requirements)
 
-                logger.info("Missing information: %s", missing_information)
+                logger.info("=================MISSING INFORMATION==================")
+                logger.info("Missing information:\n%s", 
+                            json.dumps(missing_information, ensure_ascii=False, indent=2)
+                           )
+                
+
+                logger.info("=================AGGREGATION OF REQUIREMENTS EXTRACTION==================")
+                aggregate_requirements = aggregate_extraction(pdf_file.name, electrical_requirements, mechanical_requirements, operational_requirements, application_requirements, missing_information)
+                logger.info("Aggregated requirements in JSON:\n%s",
+                            json.dumps(aggregate_requirements, ensure_ascii=False, indent=2)
+                )
                 
 
 
