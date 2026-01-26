@@ -1,0 +1,146 @@
+# scripts/matcher.py
+# High-level orchestration of motor catalog analysis and matching
+
+import logging
+from pathlib import Path
+from typing import Dict, Any
+from datetime import datetime, timezone
+import json
+from scripts.matching.call_llm_match import call_llm_match
+from scripts.utils.prompt_loader import load_prompt
+from scripts.utils.json_utils import normalize_llm_json
+
+# -------------------------------------------------
+# Logger configuration
+# -------------------------------------------------
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
+if not logger.handlers:
+    handler = logging.StreamHandler()
+    formatter = logging.Formatter(
+        "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+    )
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)
+
+# -------------------------------------------------
+# Prompt paths
+# -------------------------------------------------
+PROMPTS_DIR = Path(__file__).parent / "prompts"
+
+PROMPT_ELECTRICAL = PROMPTS_DIR / "match_electrical_requirements.txt"
+PROMPT_MECHANICAL = PROMPTS_DIR / "match_mechanical_requirements.txt"
+PROMPT_OPERATIONAL = PROMPTS_DIR / "match_operational_requirements.txt"
+PROMPT_APPLICATION = PROMPTS_DIR / "match_application_requirements.txt"
+
+# -------------------------------------------------
+# Public API
+# -------------------------------------------------
+def run_matching(
+    requisitos_json: Dict[str, Any],
+    catalog_json: Dict[str, Any],
+) -> Dict[str, Any]:
+    """
+    Perform full catalog analysis and matching using LLM.
+
+    Parameters
+    ----------
+    requisitos_json : dict
+        Extracted motor requirements
+    catalog_json : dict
+        Motor catalog JSON
+
+    Returns
+    -------
+    dict
+        Structured analysis result
+    """
+
+    logger.info("Iniciando análise completa do catálogo")
+
+    # -------------------------------------------------
+    # Metadata
+    # -------------------------------------------------
+    produtos = (
+        catalog_json
+        .get("catalogo_motores", {})
+        .get("produtos", [])
+    )
+
+    motores_analisados = len(produtos)
+
+    data_analise = datetime.now(timezone.utc).isoformat()
+
+    # -------------------------------------------------
+    # Load prompts
+    # -------------------------------------------------
+    try:
+        prompt_electrical = load_prompt(PROMPT_ELECTRICAL)
+        prompt_mechanical = load_prompt(PROMPT_MECHANICAL)
+        prompt_operational = load_prompt(PROMPT_OPERATIONAL)
+        prompt_application = load_prompt(PROMPT_APPLICATION)
+    except Exception:
+        logger.exception("Falha ao carregar prompts de matching")
+        raise
+
+    # -------------------------------------------------
+    # LLM calls (explicit and readable)
+    # -------------------------------------------------
+    logger.info("Executando matching elétrico")
+    electrical_result = call_llm_match(
+        requisitos_json=requisitos_json.get("requisitos", {}).get("eletricos", {}),
+        motor_disponivel_json=catalog_json.get("catalogo_motores", {}).get("produtos", [])[1].get("especificacoes", {}).get("eletricos", {}),
+        prompt_text=prompt_electrical,
+    )
+    
+    electrical_result = normalize_llm_json(electrical_result)
+    logger.info("Matching elétrico:\n%s", json.dumps(electrical_result, ensure_ascii=False, indent=2))
+
+    logger.info("Executando matching mecânico")
+    mechanical_result = call_llm_match(
+        requisitos_json=requisitos_json,
+        motor_disponivel_json=catalog_json,
+        prompt_text=prompt_mechanical,
+    )
+
+    logger.info("Executando matching operacional")
+    operational_result = call_llm_match(
+        requisitos_json=requisitos_json,
+        motor_disponivel_json=catalog_json,
+        prompt_text=prompt_operational,
+    )
+
+    logger.info("Executando matching de aplicação")
+    application_result = call_llm_match(
+        requisitos_json=requisitos_json,
+        motor_disponivel_json=catalog_json,
+        prompt_text=prompt_application,
+    )
+
+    # -------------------------------------------------
+    # Final structured result
+    # -------------------------------------------------
+    resultado_final = {
+        "analise_catalogo": {
+            "requisitos_fonte": None,  # preenchido depois (nome do PDF)
+            "data_analise": data_analise,
+            "motores_analisados": motores_analisados,
+
+            # O LLM deverá consolidar isso
+            "resultados": {
+                "eletrica": electrical_result,
+                "mecanica": mechanical_result,
+                "operacional": operational_result,
+                "aplicacao": application_result,
+            },
+
+            # Campos que podem ser preenchidos em uma etapa posterior
+            "recomendacao_principal": None,
+            "alternativas": [],
+        }
+    }
+
+    logger.info("Análise de catálogo finalizada com sucesso")
+
+    return resultado_final

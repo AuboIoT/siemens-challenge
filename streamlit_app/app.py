@@ -1,6 +1,7 @@
 import streamlit as st
 import json
 from scripts import pdf_extractor
+from scripts import matcher
 
 # -------------------------------------------------
 # Page config
@@ -27,6 +28,12 @@ if "extracted_data" not in st.session_state:
 
 if "catalog_json" not in st.session_state:
     st.session_state.catalog_json = None
+
+if "requirements_json" not in st.session_state:
+    st.session_state.requirements_json = None
+
+if "matching_result" not in st.session_state:
+    st.session_state.matching_result = None
 
 # -------------------------------------------------
 # Section 1 – PDF Extraction
@@ -98,3 +105,73 @@ if st.session_state.catalog_json:
     st.subheader("🔍 Visualização do Catálogo de Motores")
     st.json(st.session_state.catalog_json)
 
+
+# -------------------------------------------------
+# Section 3 – Análise e Matching com Catálogo
+# -------------------------------------------------
+st.divider()
+st.subheader("🧠 Análise e Matching com Catálogo")
+
+requirements_file = st.file_uploader(
+    "Upload de requisitos de motores (.json)",
+    type=["json"],
+    key="requirements_uploader"
+)
+
+if requirements_file is not None:
+    try:
+        requirements_data = json.load(requirements_file)
+        st.session_state.requirements_json = requirements_data
+        st.success("Requisitos carregados com sucesso")
+    except json.JSONDecodeError:
+        st.error("Arquivo JSON inválido. Verifique o conteúdo.")
+
+catalog_match_file = st.file_uploader(
+    "Upload do catálogo de motores (.json)",
+    type=["json"],
+    key="catalog_match_uploader"
+)
+
+if catalog_match_file is not None:
+    try:
+        catalog_match_data = json.load(catalog_match_file)
+        st.session_state.catalog_json = catalog_match_data
+        st.success("Catálogo carregado com sucesso")
+    except json.JSONDecodeError:
+        st.error("Arquivo JSON inválido. Verifique o conteúdo.")
+
+# -------------------------------------------------
+# Run Matching
+# -------------------------------------------------
+if st.button("⚙️ Fazer Matching"):
+    if st.session_state.requirements_json is None:
+        st.warning("Faça o upload dos requisitos do motor.")
+    elif st.session_state.catalog_json is None:
+        st.warning("Faça o upload do catálogo de motores.")
+    else:
+        with st.spinner("Executando matching..."):
+            result = matcher.run_matching(
+                st.session_state.requirements_json,
+                st.session_state.catalog_json
+            )
+            st.session_state.matching_result = result
+
+        st.success("Matching concluído com sucesso")
+
+# -------------------------------------------------
+# Matching Result Visualization
+# -------------------------------------------------
+if st.session_state.matching_result:
+    st.subheader("✅ Resultado do Matching")
+    st.json(st.session_state.matching_result)
+
+    st.download_button(
+        label="📥 Download resultado do matching",
+        data=json.dumps(
+            st.session_state.matching_result,
+            indent=2,
+            ensure_ascii=False
+        ),
+        file_name="resultado_matching.json",
+        mime="application/json"
+    )
