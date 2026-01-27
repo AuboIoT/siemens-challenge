@@ -2,6 +2,7 @@ import streamlit as st
 import json
 from scripts import pdf_extractor
 from scripts import matcher
+import pandas as pd
 
 # -------------------------------------------------
 # Page config
@@ -175,3 +176,93 @@ if st.session_state.matching_result:
         file_name="resultado_matching.json",
         mime="application/json"
     )
+
+# -------------------------------------------------
+# Section 4 – Tabela Comparativa de Requisitos x Motores
+# -------------------------------------------------
+if st.session_state.requirements_json and st.session_state.matching_result:
+
+    st.divider()
+    st.subheader("📊 Comparação Visual de Requisitos x Motores")
+
+    # ----------------------------
+    # 1. Collect all requirements
+    # ----------------------------
+    requisitos = st.session_state.requirements_json.get("requisitos", {})
+    requirement_keys = []
+
+    for categoria in requisitos.values():
+        for key in categoria.keys():
+            requirement_keys.append(key)
+
+    # ----------------------------
+    # 2. Emoji mapping
+    # ----------------------------
+    STATUS_ICON = {
+        "atendidos": "✅",
+        "parcialmente_atendidos": "⚠️",
+        "nao_atendidos": "❌",
+        "superiores": "➕"
+    }
+
+    # ----------------------------
+    # 3. Prepare motor data
+    # ----------------------------
+    resultados = st.session_state.matching_result["analise_catalogo"]["resultados"]
+
+    # Sort motors by score (descending)
+    resultados = sorted(
+        resultados,
+        key=lambda x: x.get("score_adequacao", 0),
+        reverse=True
+    )
+
+    # ----------------------------
+    # 4. Build table structure
+    # ----------------------------
+    table_data = {"Requisitos": requirement_keys}
+
+    for motor in resultados:
+        codigo = motor.get("codigo_produto", "N/A")
+        score = motor.get("score_adequacao", 0)
+        column_name = f"{codigo} ({score:.1f}%)"
+
+        analise = motor.get("analise_detalhada", {})
+
+        atendidos = set(analise.get("atendidos", []))
+        nao_atendidos = set(analise.get("nao_atendidos", []))
+        superiores = set(analise.get("superiores", []))
+
+        parcialmente_atendidos = {
+            item["criterio"]
+            for item in analise.get("parcialmente_atendidos", [])
+            if "criterio" in item
+        }
+
+        column_values = []
+
+        for req in requirement_keys:
+            if req in atendidos:
+                column_values.append(STATUS_ICON["atendidos"])
+            elif req in parcialmente_atendidos:
+                column_values.append(STATUS_ICON["parcialmente_atendidos"])
+            elif req in nao_atendidos:
+                column_values.append(STATUS_ICON["nao_atendidos"])
+            elif req in superiores:
+                column_values.append(STATUS_ICON["superiores"])
+            else:
+                column_values.append("—")
+
+        table_data[column_name] = column_values
+
+    # ----------------------------
+    # 5. Render table
+    # ----------------------------
+    df = pd.DataFrame(table_data)
+
+    st.dataframe(
+        df,
+        use_container_width=True,
+        hide_index=True
+    )
+
