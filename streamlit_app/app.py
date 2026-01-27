@@ -8,16 +8,15 @@ import pandas as pd
 # Page config
 # -------------------------------------------------
 st.set_page_config(
-    page_title="Extração de Requisitos – Motores Elétricos",
+    page_title="Siemens Challenge",
     layout="wide"
 )
 
-st.title("Extração de Requisitos de Motores Elétricos")
+st.title("Siemens Challenge: Extração de Requisitos de Motores Elétricos")
 
 st.markdown(
     """
-    Esta aplicação processa um PDF de especificação técnica e extrai
-    automaticamente os requisitos em formato JSON estruturado.
+    Esta aplicação tem a capacidade de extração de requisitos de um PDF de uma especificação técnica de motores elétricos destinados a bombas industriais. Além disso Analiza técnicamente os motores de um catalogo e faz propostas comerciais usando IA.
     """
 )
 
