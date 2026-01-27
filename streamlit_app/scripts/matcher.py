@@ -10,6 +10,7 @@ from scripts.matching.call_llm_match import call_llm_match
 from scripts.utils.prompt_loader import load_prompt
 from scripts.utils.json_utils import normalize_llm_json
 from scripts.matching.compare_requirements_with_motor import compare_requirements_with_motor
+from scripts.matching.build_motor_result import build_motor_analysis_result
 
 # -------------------------------------------------
 # Logger configuration
@@ -190,7 +191,17 @@ def run_matching(
         json.dumps(result_comparison, ensure_ascii=False, indent=2)
     )
     
+    # -------------------------------------------------
+    # Build motor result
+    # -------------------------------------------------
 
+    result_motor =  build_motor_analysis_result(catalog_json.get("catalogo_motores", {}).get("produtos", [])[1], result_comparison)
+
+    logger.info(
+        "Resultado da análise do motor:\n%s",
+        json.dumps(result_motor, ensure_ascii=False, indent=2)
+    )
+    
 
     # -------------------------------------------------
     # Final structured result
