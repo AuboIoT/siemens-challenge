@@ -114,10 +114,14 @@ def run_matching(
     # Matching Operacional
     logger.info("Executando matching operacional")
     operational_result = call_llm_match(
-        requisitos_json=requisitos_json,
-        motor_disponivel_json=catalog_json,
+        requisitos_json=requisitos_json.get("requisitos", {}).get("operacionais", {}),
+        motor_disponivel_json=catalog_json.get("catalogo_motores", {}).get("produtos", [])[1].get("especificacoes", {}).get("operacionais", {}),
         prompt_text=prompt_operational,
     )
+
+    operational_result = normalize_llm_json(operational_result)
+    logger.info("Matching operacional:\n%s", json.dumps(operational_result, ensure_ascii=False, indent=2))
+
 
     # Matching da Aplicação
     logger.info("Executando matching de aplicação")
