@@ -9,5 +9,6 @@ services:
     environment:
       STREAMLIT_SERVER_HEADLESS: "true"
       LLM_MODEL: "devstral-2512"
+      LLM_MODEL_EXTRACT: "mistral-small-2506"
       API_URL: "https://api.mistral.ai/v1/chat/completions"
       API_KEY: ${API_KEY}

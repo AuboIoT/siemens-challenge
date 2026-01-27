@@ -27,7 +27,7 @@ if not logger.handlers:
 API_URL = os.getenv("API_URL")
 API_KEY = os.getenv("API_KEY")
 
-DEFAULT_MODEL = os.getenv("LLM_MODEL", "mistral-small-2506")
+DEFAULT_MODEL = os.getenv("LLM_MODEL_EXTRACT", "mistral-small-2506")
 
 # -------------------------------------------------
 # Core LLM call
