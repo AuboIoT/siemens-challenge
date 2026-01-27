@@ -85,13 +85,30 @@ def run_matching(
         raise
 
     # -------------------------------------------------
+    # Requirements (source)
+    # -------------------------------------------------
+    requisitos_eletricos = requisitos_json.get("requisitos", {}).get("eletricos", {})
+    requisitos_mecanicos = requisitos_json.get("requisitos", {}).get("mecanicos", {})
+    requisitos_operacionais = requisitos_json.get("requisitos", {}).get("operacionais", {})
+    requisitos_aplicacao = requisitos_json.get("requisitos", {}).get("aplicacao", {})
+
+    requisitos_unificados = {
+        **requisitos_eletricos,
+        **requisitos_mecanicos,
+        **requisitos_operacionais,
+        **requisitos_aplicacao,
+    }
+
+    # -------------------------------------------------
     # LLM calls (explicit and readable)
     # -------------------------------------------------
     
+    # -------------------------------------------------
     # Matching Elétrico
+    # -------------------------------------------------
     logger.info("Executando matching elétrico")
     electrical_result = call_llm_match(
-        requisitos_json=requisitos_json.get("requisitos", {}).get("eletricos", {}),
+        requisitos_json=requisitos_eletricos,
         motor_disponivel_json=catalog_json.get("catalogo_motores", {}).get("produtos", [])[1].get("especificacoes", {}).get("eletricos", {}),
         prompt_text=prompt_electrical,
     )
@@ -99,11 +116,12 @@ def run_matching(
     electrical_result = normalize_llm_json(electrical_result)
     logger.info("Matching elétrico:\n%s", json.dumps(electrical_result, ensure_ascii=False, indent=2))
 
-
-    # Matching Mecânico
+    # -------------------------------------------------
+    # Matching Mecãnico
+    # -------------------------------------------------
     logger.info("Executando matching mecânico")
     mechanical_result = call_llm_match(
-        requisitos_json=requisitos_json.get("requisitos", {}).get("mecanicos", {}),
+        requisitos_json=requisitos_mecanicos,
         motor_disponivel_json=catalog_json.get("catalogo_motores", {}).get("produtos", [])[1].get("especificacoes", {}).get("mecanicos", {}),
         prompt_text=prompt_mechanical,
     )
@@ -111,10 +129,12 @@ def run_matching(
     mechanical_result = normalize_llm_json(mechanical_result)
     logger.info("Matching mecânico:\n%s", json.dumps(mechanical_result, ensure_ascii=False, indent=2))
 
+    # -------------------------------------------------
     # Matching Operacional
+    # -------------------------------------------------
     logger.info("Executando matching operacional")
     operational_result = call_llm_match(
-        requisitos_json=requisitos_json.get("requisitos", {}).get("operacionais", {}),
+        requisitos_json=requisitos_operacionais,
         motor_disponivel_json=catalog_json.get("catalogo_motores", {}).get("produtos", [])[1].get("especificacoes", {}).get("operacionais", {}),
         prompt_text=prompt_operational,
     )
@@ -122,11 +142,12 @@ def run_matching(
     operational_result = normalize_llm_json(operational_result)
     logger.info("Matching operacional:\n%s", json.dumps(operational_result, ensure_ascii=False, indent=2))
 
-
+    # -------------------------------------------------
     # Matching da Aplicação
+    # -------------------------------------------------
     logger.info("Executando matching de aplicação")
     application_result = call_llm_match(
-        requisitos_json=requisitos_json.get("requisitos", {}).get("aplicacao", {}),
+        requisitos_json=requisitos_aplicacao,
         motor_disponivel_json=catalog_json.get("catalogo_motores", {}).get("produtos", [])[1].get("especificacoes", {}).get("aplicacao", {}),
         prompt_text=prompt_application,
     )
@@ -134,6 +155,26 @@ def run_matching(
     application_result = normalize_llm_json(application_result)
     logger.info("Matching da aplicação:\n%s", json.dumps(application_result, ensure_ascii=False, indent=2))
 
+    # -------------------------------------------------
+    # Unified matching results
+    # -------------------------------------------------
+    matching_unificado = {
+        **electrical_result,
+        **mechanical_result,
+        **operational_result,
+        **application_result,
+    }
+    
+    logger.info(
+        "Requisitos unificados:\n%s",
+        json.dumps(requisitos_unificados, ensure_ascii=False, indent=2)
+    )
+
+    logger.info(
+        "Matching unificado:\n%s",
+        json.dumps(matching_unificado, ensure_ascii=False, indent=2)
+    )
+   
 
     # -------------------------------------------------
     # Final structured result
