@@ -9,6 +9,7 @@ import json
 from scripts.matching.call_llm_match import call_llm_match
 from scripts.utils.prompt_loader import load_prompt
 from scripts.utils.json_utils import normalize_llm_json
+from scripts.matching.compare_requirements_with_motor import compare_requirements_with_motor
 
 # -------------------------------------------------
 # Logger configuration
@@ -33,6 +34,8 @@ PROMPT_ELECTRICAL = PROMPTS_DIR / "match_electrical_requirements.txt"
 PROMPT_MECHANICAL = PROMPTS_DIR / "match_mechanical_requirements.txt"
 PROMPT_OPERATIONAL = PROMPTS_DIR / "match_operational_requirements.txt"
 PROMPT_APPLICATION = PROMPTS_DIR / "match_application_requirements.txt"
+
+PROMPT_COMPARISON = PROMPTS_DIR / "compare_requirements_with_motor.txt"
 
 # -------------------------------------------------
 # Public API
@@ -80,6 +83,7 @@ def run_matching(
         prompt_mechanical = load_prompt(PROMPT_MECHANICAL)
         prompt_operational = load_prompt(PROMPT_OPERATIONAL)
         prompt_application = load_prompt(PROMPT_APPLICATION)
+        prompt_comparison = load_prompt(PROMPT_COMPARISON)
     except Exception:
         logger.exception("Falha ao carregar prompts de matching")
         raise
@@ -174,7 +178,19 @@ def run_matching(
         "Matching unificado:\n%s",
         json.dumps(matching_unificado, ensure_ascii=False, indent=2)
     )
-   
+    
+
+    # -------------------------------------------------
+    # Comparing results
+    # -------------------------------------------------   
+
+    result_comparison = compare_requirements_with_motor(requisitos_unificados, matching_unificado, prompt_comparison)
+    logger.info(
+        "Resultado da comparação:\n%s",
+        json.dumps(result_comparison, ensure_ascii=False, indent=2)
+    )
+    
+
 
     # -------------------------------------------------
     # Final structured result
