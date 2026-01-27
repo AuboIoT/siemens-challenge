@@ -126,10 +126,14 @@ def run_matching(
     # Matching da Aplicação
     logger.info("Executando matching de aplicação")
     application_result = call_llm_match(
-        requisitos_json=requisitos_json,
-        motor_disponivel_json=catalog_json,
+        requisitos_json=requisitos_json.get("requisitos", {}).get("aplicacao", {}),
+        motor_disponivel_json=catalog_json.get("catalogo_motores", {}).get("produtos", [])[1].get("especificacoes", {}).get("aplicacao", {}),
         prompt_text=prompt_application,
     )
+
+    application_result = normalize_llm_json(application_result)
+    logger.info("Matching da aplicação:\n%s", json.dumps(application_result, ensure_ascii=False, indent=2))
+
 
     # -------------------------------------------------
     # Final structured result
