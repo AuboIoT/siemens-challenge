@@ -87,6 +87,8 @@ def run_matching(
     # -------------------------------------------------
     # LLM calls (explicit and readable)
     # -------------------------------------------------
+    
+    # Matching Elétrico
     logger.info("Executando matching elétrico")
     electrical_result = call_llm_match(
         requisitos_json=requisitos_json.get("requisitos", {}).get("eletricos", {}),
@@ -97,13 +99,19 @@ def run_matching(
     electrical_result = normalize_llm_json(electrical_result)
     logger.info("Matching elétrico:\n%s", json.dumps(electrical_result, ensure_ascii=False, indent=2))
 
+
+    # Matching Mecânico
     logger.info("Executando matching mecânico")
     mechanical_result = call_llm_match(
-        requisitos_json=requisitos_json,
-        motor_disponivel_json=catalog_json,
+        requisitos_json=requisitos_json.get("requisitos", {}).get("mecanicos", {}),
+        motor_disponivel_json=catalog_json.get("catalogo_motores", {}).get("produtos", [])[1].get("especificacoes", {}).get("mecanicos", {}),
         prompt_text=prompt_mechanical,
     )
 
+    mechanical_result = normalize_llm_json(mechanical_result)
+    logger.info("Matching mecânico:\n%s", json.dumps(mechanical_result, ensure_ascii=False, indent=2))
+
+    # Matching Operacional
     logger.info("Executando matching operacional")
     operational_result = call_llm_match(
         requisitos_json=requisitos_json,
@@ -111,6 +119,7 @@ def run_matching(
         prompt_text=prompt_operational,
     )
 
+    # Matching da Aplicação
     logger.info("Executando matching de aplicação")
     application_result = call_llm_match(
         requisitos_json=requisitos_json,
